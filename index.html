@@ -3,473 +3,193 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Discern — Administration</title>
+<title>Discern — Documents Personnalisables</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
   :root{
-    --bg:#0a1420; --card:#142433; --border:#243b52;
+    --bg:#0d1b2a; --card:#142433; --border:#243b52;
     --accent:#4a8fe7; --accent-2:#77b0f5;
-    --text:#e0e6ed; --muted:#8fa6c0;
-    --success:#2ecc71; --danger:#e74a4a; --warning:#f39c12;
+    --text:#e0e6ed; --muted:#8fa6c0; --dark:#0a1420;
+    --danger:#e74a4a; --success:#2ecc71;
   }
-  body{
-    font-family:'Segoe UI',Roboto,system-ui,sans-serif;
-    background:var(--bg); color:var(--text); line-height:1.6; min-height:100vh;
-  }
-  /* ===== LOGIN ===== */
-  .login-screen{
-    min-height:100vh; display:flex; align-items:center; justify-content:center;
-    padding:24px;
-  }
-  .login-box{
-    background:var(--card); border:1px solid var(--border); border-radius:16px;
-    padding:40px 36px; max-width:400px; width:100%;
-  }
-  .login-box .logo{ font-size:1.6rem; font-weight:800; text-align:center; margin-bottom:8px; }
-  .login-box .logo span{ color:var(--accent); }
-  .login-box .sub{ text-align:center; color:var(--muted); font-size:.9rem; margin-bottom:28px; }
-  .login-box label{ display:block; font-size:.85rem; color:var(--muted); margin-bottom:8px; }
-  .login-box input{
-    width:100%; padding:13px 16px; background:var(--bg); color:var(--text);
-    border:1px solid var(--border); border-radius:8px; font-size:.95rem; margin-bottom:16px;
-  }
-  .login-box input:focus{ outline:none; border-color:var(--accent); }
-  .login-box button{
-    width:100%; background:var(--accent); color:#fff; border:none;
-    border-radius:8px; padding:13px; font-weight:600; font-size:.95rem; cursor:pointer;
-    transition:background .2s;
-  }
-  .login-box button:hover{ background:var(--accent-2); }
-  .login-box button:disabled{ opacity:.6; cursor:not-allowed; }
-  .login-error{
-    background:rgba(231,74,74,.15); color:var(--danger); border:1px solid var(--danger);
-    border-radius:8px; padding:10px 14px; font-size:.85rem; margin-bottom:16px; display:none;
-  }
-  .login-error.show{ display:block; }
-  /* ===== DASHBOARD ===== */
-  .dashboard{ display:none; min-height:100vh; }
-  .dashboard.active{ display:block; }
-  .topbar{
-    background:var(--card); border-bottom:1px solid var(--border);
-    padding:16px 28px; display:flex; justify-content:space-between; align-items:center;
-    position:sticky; top:0; z-index:10;
-  }
-  .topbar .logo{ font-size:1.3rem; font-weight:800; }
-  .topbar .logo span{ color:var(--accent); }
-  .topbar-actions{ display:flex; gap:12px; align-items:center; }
-  .btn{
-    padding:9px 16px; border-radius:8px; font-size:.88rem; font-weight:600;
-    cursor:pointer; border:1px solid var(--border); background:var(--bg); color:var(--text);
-    transition:border-color .2s; text-decoration:none; display:inline-block;
-  }
-  .btn:hover{ border-color:var(--accent); }
-  .btn-primary{ background:var(--accent); border-color:var(--accent); color:#fff; }
-  .btn-primary:hover{ background:var(--accent-2); border-color:var(--accent-2); }
-  .btn-danger{ color:var(--danger); border-color:var(--danger); }
-  .btn-danger:hover{ background:rgba(231,74,74,.15); }
-  .content{ max-width:1400px; margin:0 auto; padding:28px; }
-  /* ===== STATS ===== */
-  .stats-grid{
-    display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));
-    gap:18px; margin-bottom:32px;
-  }
-  .stat-card{
-    background:var(--card); border:1px solid var(--border);
-    border-radius:12px; padding:22px 24px;
-  }
-  .stat-label{ font-size:.8rem; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:6px; }
-  .stat-value{ font-size:1.8rem; font-weight:800; color:var(--accent); }
-  .stat-value.success{ color:var(--success); }
-  .stat-value.warning{ color:var(--warning); }
-  /* ===== FILTRES ===== */
-  .toolbar{
-    display:flex; gap:12px; margin-bottom:20px; flex-wrap:wrap; align-items:center;
-  }
-  .toolbar input, .toolbar select{
-    padding:10px 14px; background:var(--card); color:var(--text);
-    border:1px solid var(--border); border-radius:8px; font-size:.9rem;
-  }
-  .toolbar input{ flex:1; min-width:200px; }
-  .toolbar input:focus, .toolbar select:focus{ outline:none; border-color:var(--accent); }
-  /* ===== TABLE ===== */
-  .table-wrapper{
-    background:var(--card); border:1px solid var(--border);
-    border-radius:12px; overflow:hidden;
-  }
-  table{ width:100%; border-collapse:collapse; }
-  thead{ background:var(--bg); }
-  th{
-    text-align:left; padding:14px 18px; font-size:.78rem; color:var(--muted);
-    text-transform:uppercase; letter-spacing:1px; font-weight:600;
-    border-bottom:1px solid var(--border);
-  }
-  td{ padding:14px 18px; font-size:.9rem; border-bottom:1px solid var(--border); vertical-align:top; }
-  tbody tr:last-child td{ border-bottom:none; }
-  tbody tr:hover{ background:rgba(74,143,231,.05); }
-  .ref-cell{ font-family:monospace; color:var(--accent); font-weight:600; font-size:.82rem; }
-  .status-badge{
-    display:inline-block; padding:4px 12px; border-radius:999px;
-    font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.5px;
-  }
-  .status-pending{ background:rgba(243,156,18,.18); color:var(--warning); }
-  .status-paid{ background:rgba(46,204,113,.18); color:var(--success); }
-  .status-cancelled{ background:rgba(231,74,74,.18); color:var(--danger); }
-  .actions-cell{ display:flex; gap:6px; flex-wrap:wrap; }
-  .icon-btn{
-    background:transparent; border:1px solid var(--border); color:var(--text);
-    padding:5px 10px; border-radius:6px; cursor:pointer; font-size:.78rem;
-    transition:border-color .2s;
-  }
-  .icon-btn:hover{ border-color:var(--accent); color:var(--accent); }
-  .icon-btn.danger:hover{ border-color:var(--danger); color:var(--danger); }
-  .empty-state{ text-align:center; padding:60px 20px; color:var(--muted); }
-  .empty-state .icon{ font-size:3rem; margin-bottom:16px; opacity:.4; }
-  /* ===== MODAL DÉTAIL ===== */
-  .modal-overlay{
-    position:fixed; inset:0; background:rgba(0,0,0,.8);
-    display:none; align-items:center; justify-content:center; z-index:100; padding:20px;
-  }
+  body{ font-family:'Segoe UI',Roboto,system-ui,sans-serif; background:var(--bg); color:var(--text); line-height:1.6; }
+  nav{ display:flex; justify-content:space-between; align-items:center; padding:16px 24px; background:var(--dark); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:50; }
+  nav .logo{ font-size:1.4rem; font-weight:800; color:#fff; letter-spacing:2px; }
+  nav .logo span{ color:var(--accent); }
+  nav ul{ display:flex; gap:22px; list-style:none; align-items:center; }
+  nav a{ color:var(--muted); text-decoration:none; font-size:.92rem; transition:color .2s; }
+  nav a:hover{ color:var(--accent-2); }
+  .cart-btn{ background:var(--card); border:1px solid var(--border); color:var(--text); padding:9px 16px; border-radius:8px; cursor:pointer; font-size:.9rem; font-weight:600; display:flex; align-items:center; gap:8px; transition:border-color .2s; }
+  .cart-btn:hover{ border-color:var(--accent); }
+  .cart-count{ background:var(--accent); color:#fff; border-radius:999px; font-size:.75rem; font-weight:700; padding:2px 8px; min-width:22px; text-align:center; }
+  .container{ max-width:1100px; margin:0 auto; padding:0 24px; }
+  .banner{ background:#1b2a3d; color:#a0b8d0; text-align:center; padding:10px 16px; font-size:.85rem; letter-spacing:2px; text-transform:uppercase; border-bottom:1px solid #2c405a; }
+  header.hero{ text-align:center; padding:70px 0 40px; }
+  header.hero h1{ font-size:clamp(2rem,5vw,3.2rem); font-weight:800; color:#f0f4f8; margin-bottom:14px; letter-spacing:-.5px; }
+  header.hero p{ font-size:1.1rem; color:var(--muted); max-width:640px; margin:0 auto; }
+  .badge{ display:inline-block; margin-bottom:18px; padding:6px 16px; border:1px solid var(--accent); color:var(--accent); border-radius:999px; font-size:.8rem; letter-spacing:1px; text-transform:uppercase; }
+  .steps{ display:grid; grid-template-columns:repeat(3,1fr); gap:24px; margin:50px 0 70px; }
+  .step{ background:var(--card); border:1px solid var(--border); border-radius:12px; padding:28px 24px; text-align:center; transition:border-color .2s; }
+  .step:hover{ border-color:#3b6a99; }
+  .step-number{ font-size:1.6rem; font-weight:700; color:var(--accent); margin-bottom:10px; display:block; }
+  .step h3{ font-size:1.05rem; margin-bottom:8px; }
+  .step p{ font-size:.92rem; color:var(--muted); }
+  .section-title{ text-align:center; margin:70px 0 14px; }
+  .section-title h2{ font-size:2rem; font-weight:700; color:#f0f4f8; }
+  .section-title p{ color:var(--muted); font-size:.95rem; margin-top:6px; }
+  .doc-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:24px; margin:40px 0 70px; }
+  .doc-card{ background:var(--card); border:1px solid var(--border); border-radius:14px; padding:28px 26px 24px; display:flex; flex-direction:column; transition:border-color .2s, transform .15s; }
+  .doc-card:hover{ border-color:#3b6a99; transform:translateY(-2px); }
+  .doc-price{ font-size:1.4rem; font-weight:700; color:var(--accent); margin-bottom:8px; }
+  .doc-card h3{ font-size:1.2rem; font-weight:600; margin-bottom:10px; }
+  .doc-card p{ font-size:.92rem; color:var(--muted); flex:1; margin-bottom:18px; }
+  .doc-actions{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .link-example{ font-size:.88rem; font-weight:600; color:var(--accent); text-decoration:none; border-bottom:1px solid transparent; transition:border-color .2s, color .2s; }
+  .link-example:hover{ color:var(--accent-2); border-bottom-color:var(--accent-2); }
+  .btn-buy{ background:var(--accent); color:#fff; border:none; border-radius:8px; padding:10px 18px; font-size:.88rem; font-weight:600; cursor:pointer; transition:background .2s; flex:1; }
+  .btn-buy:hover{ background:var(--accent-2); }
+  .btn-buy.added{ background:var(--success); }
+  .faq-section{ margin:60px 0 90px; }
+  .faq-section h2{ text-align:center; font-size:1.8rem; margin-bottom:30px; }
+  .faq-item{ background:var(--card); border:1px solid var(--border); border-radius:10px; padding:20px 24px; margin-bottom:14px; cursor:pointer; }
+  .faq-item h4{ font-size:1rem; font-weight:600; display:flex; justify-content:space-between; align-items:center; }
+  .faq-item h4::after{ content:'+'; color:var(--accent); font-size:1.3rem; transition:transform .2s; }
+  .faq-item.open h4::after{ transform:rotate(45deg); }
+  .faq-item p{ font-size:.92rem; color:var(--muted); margin-top:0; max-height:0; overflow:hidden; transition:max-height .3s ease, margin-top .3s; }
+  .faq-item.open p{ max-height:200px; margin-top:10px; }
+  .modal-overlay{ position:fixed; inset:0; background:rgba(0,0,0,.75); backdrop-filter:blur(4px); display:none; align-items:center; justify-content:center; z-index:100; padding:20px; }
   .modal-overlay.active{ display:flex; }
-  .modal{
-    background:var(--card); border:1px solid var(--border); border-radius:16px;
-    max-width:680px; width:100%; padding:32px; max-height:90vh; overflow-y:auto;
-  }
-  .modal h3{ margin-bottom:18px; }
-  .detail-row{ display:flex; padding:10px 0; border-bottom:1px solid var(--border); font-size:.9rem; }
-  .detail-row:last-child{ border-bottom:none; }
-  .detail-row .k{ color:var(--muted); min-width:140px; }
-  .detail-row .v{ flex:1; word-break:break-word; }
-  .detail-items{ margin:18px 0; }
-  .detail-items h4{ font-size:.9rem; color:var(--muted); text-transform:uppercase; margin-bottom:10px; }
-  .detail-items li{ list-style:none; padding:8px 0; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; font-size:.9rem; }
-  /* ===== TOAST ===== */
-  .toast{
-    position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(120%);
-    background:var(--accent); color:#fff; padding:14px 26px; border-radius:10px;
-    font-weight:600; font-size:.9rem; z-index:200; transition:transform .35s;
-  }
+  .modal{ background:var(--card); border:1px solid var(--border); border-radius:16px; max-width:600px; width:100%; padding:32px; max-height:90vh; overflow-y:auto; }
+  .modal h3{ font-size:1.4rem; margin-bottom:6px; }
+  .modal .price{ color:var(--accent); font-weight:700; font-size:1.2rem; margin-bottom:20px; }
+  .modal label{ display:block; font-size:.85rem; color:var(--muted); margin:14px 0 6px; }
+  .modal input, .modal textarea{ width:100%; padding:11px 14px; background:var(--dark); color:var(--text); border:1px solid var(--border); border-radius:8px; font-family:inherit; font-size:.92rem; }
+  .modal input:focus, .modal textarea:focus{ outline:none; border-color:var(--accent); }
+  .modal textarea{ resize:vertical; min-height:80px; }
+  .modal-actions{ display:flex; gap:12px; margin-top:24px; }
+  .btn-secondary{ background:transparent; color:var(--muted); border:1px solid var(--border); border-radius:8px; padding:12px 20px; font-weight:600; cursor:pointer; font-size:.9rem; }
+  .btn-primary{ background:var(--accent); color:#fff; border:none; border-radius:8px; padding:12px 24px; font-weight:600; cursor:pointer; font-size:.9rem; flex:1; }
+  .modal .note{ font-size:.78rem; color:var(--muted); margin-top:14px; }
+  .cart-layout{ display:grid; grid-template-columns:1fr 340px; gap:28px; }
+  .cart-list{ display:flex; flex-direction:column; gap:14px; }
+  .cart-item{ background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px 20px; display:flex; justify-content:space-between; align-items:center; gap:16px; }
+  .cart-item-info{ flex:1; }
+  .cart-item-info h4{ font-size:1rem; margin-bottom:4px; }
+  .qty-controls{ display:flex; align-items:center; gap:8px; }
+  .qty-btn{ background:var(--dark); border:1px solid var(--border); color:var(--text); width:30px; height:30px; border-radius:6px; cursor:pointer; font-weight:700; font-size:1rem; }
+  .qty-val{ min-width:24px; text-align:center; font-weight:600; }
+  .cart-item-total{ font-weight:700; color:var(--accent); min-width:70px; text-align:right; }
+  .remove-btn{ background:transparent; border:none; color:var(--danger); cursor:pointer; font-size:1.1rem; }
+  .summary-row{ display:flex; justify-content:space-between; padding:8px 0; font-size:.92rem; color:var(--muted); }
+  .summary-row.total{ border-top:1px solid var(--border); margin-top:10px; padding-top:14px; font-size:1.2rem; font-weight:700; color:var(--text); }
+  .summary-row.total span:last-child{ color:var(--accent); }
+  .cart-empty{ text-align:center; padding:60px 20px; color:var(--muted); }
+  .cart-empty .icon{ font-size:3rem; margin-bottom:16px; opacity:.4; }
+  .toast{ position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(120%); background:var(--accent); color:#fff; padding:14px 26px; border-radius:10px; font-weight:600; font-size:.9rem; z-index:200; transition:transform .35s ease; }
   .toast.show{ transform:translateX(-50%) translateY(0); }
   .toast.success{ background:var(--success); }
   .toast.error{ background:var(--danger); }
-  @media(max-width:768px){
-    .content{ padding:16px; }
-    table{ font-size:.82rem; }
-    th, td{ padding:10px 12px; }
-  }
+  .confirm-box{ text-align:center; padding:16px 0; }
+  .confirm-box .check{ width:64px; height:64px; border-radius:50%; background:var(--success); display:flex; align-items:center; justify-content:center; margin:0 auto 18px; font-size:2rem; color:#fff; }
+  footer{ text-align:center; padding:34px 24px; border-top:1px solid var(--border); color:var(--muted); font-size:.85rem; }
+  footer a{ color:var(--accent); text-decoration:none; }
+  @media(max-width:860px){ .cart-layout{ grid-template-columns:1fr; } }
+  @media(max-width:760px){ .steps{ grid-template-columns:1fr; } nav ul .nav-link{ display:none; } .cart-item{ flex-wrap:wrap; } }
 </style>
 </head>
 <body>
-
-<!-- ===== LOGIN ===== -->
-<div class="login-screen" id="loginScreen">
-  <div class="login-box">
-    <div class="logo">DIS<span>CERN</span></div>
-    <div class="sub">Administration</div>
-    <div class="login-error" id="loginError"></div>
-    <form id="loginForm">
-      <label>Mot de passe administrateur</label>
-      <input type="password" id="adminPassword" required autocomplete="current-password" placeholder="••••••••">
-      <button type="submit" id="loginBtn">Se connecter</button>
-    </form>
+<nav>
+  <div class="logo">DIS<span>CERN</span></div>
+  <ul>
+    <li class="nav-link"><a href="#documents">Documents</a></li>
+    <li class="nav-link"><a href="#etapes">Comment ça marche</a></li>
+    <li class="nav-link"><a href="#faq">FAQ</a></li>
+    <li><button class="cart-btn" id="openCartBtn">🛒 Panier <span class="cart-count" id="cartCount">0</span></button></li>
+  </ul>
+</nav>
+<div class="banner">Service Payant</div>
+<header class="hero">
+  <div class="badge">Discern — Médiation &amp; Coaching</div>
+  <h1>Documents Personnalisables</h1>
+  <p>Des documents juridiques et islamiques rédigés sur mesure pour votre situation.</p>
+</header>
+<div class="container">
+  <section class="steps" id="etapes">
+    <div class="step"><span class="step-number">01</span><h3>Choisissez votre document</h3><p>Sélectionnez le document dont vous avez besoin parmi nos 6 modèles personnalisables.</p></div>
+    <div class="step"><span class="step-number">02</span><h3>Remplissez le formulaire</h3><p>Complétez vos informations personnelles et les détails spécifiques à votre situation.</p></div>
+    <div class="step"><span class="step-number">03</span><h3>Recevez votre document</h3><p>Nos experts précomplètent votre document et vous le transmettent sous 48h par email.</p></div>
+  </section>
+  <div class="section-title" id="documents">
+    <h2>Nos Documents Personnalisables</h2>
+    <p>Chaque document est pré-rédigé par nos experts puis adapté à votre situation personnelle.</p>
   </div>
+  <section class="doc-grid" id="docGrid"></section>
+  <section class="faq-section" id="faq">
+    <h2>Questions Fréquentes</h2>
+    <div class="faq-item"><h4>Quel est le délai de livraison ?</h4><p>Votre document personnalisé vous est transmis par email sous 48h ouvrées après validation de votre commande.</p></div>
+    <div class="faq-item"><h4>Puis-je demander des modifications après réception ?</h4><p>Oui, une retouche est incluse dans le prix. Les modifications supplémentaires sont facturées 15,00€.</p></div>
+    <div class="faq-item"><h4>Les documents ont-ils une valeur légale ?</h4><p>Nos documents sont conformes au droit français et à l'éthique islamique. Pour une validité juridique renforcée, nous vous recommandons de les faire viser par un notaire.</p></div>
+    <div class="faq-item"><h4>Comment se fait le paiement ?</h4><p>Ajoutez vos documents au panier, puis réglez l'ensemble en une fois via PayPal sécurisé. Le document est livré une fois le paiement confirmé.</p></div>
+  </section>
 </div>
-
-<!-- ===== DASHBOARD ===== -->
-<div class="dashboard" id="dashboard">
-  <div class="topbar">
-    <div class="logo">DIS<span>CERN</span> · Admin</div>
-    <div class="topbar-actions">
-      <a href="/api/admin/export.csv" class="btn" id="exportBtn">📥 Export CSV</a>
-      <button class="btn btn-danger" id="logoutBtn">Déconnexion</button>
-    </div>
-  </div>
-  <div class="content">
-    <div class="stats-grid" id="statsGrid"></div>
-    <div class="toolbar">
-      <input type="text" id="searchInput" placeholder="Rechercher par ref, client, email…">
-      <select id="statusFilter">
-        <option value="">Tous les statuts</option>
-        <option value="pending">En attente</option>
-        <option value="paid">Payées</option>
-        <option value="cancelled">Annulées</option>
-      </select>
-      <button class="btn" id="refreshBtn">↻ Actualiser</button>
-    </div>
-    <div class="table-wrapper">
-      <table>
-        <thead>
-          <tr>
-            <th>Référence</th>
-            <th>Date</th>
-            <th>Client</th>
-            <th>Articles</th>
-            <th>Total</th>
-            <th>Statut</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody id="ordersBody"></tbody>
-      </table>
-    </div>
-  </div>
-</div>
-
-<!-- MODAL DÉTAIL -->
-<div class="modal-overlay" id="modalOverlay">
-  <div class="modal" id="modalBox"></div>
-</div>
-
+<footer>© 2026 Discern — <a href="mailto:dabelbuisness@gmail.com">dabelbuisness@gmail.com</a></footer>
+<div class="modal-overlay" id="modalOverlay"><div class="modal" id="modalBox"></div></div>
 <div class="toast" id="toast"></div>
-
 <script>
-const API = window.location.origin;
-let orders = [];
-let stats = {};
-let searchQuery = '';
-let statusFilter = '';
-
-/* ===== UTILS ===== */
-const eur = n => Number(n).toFixed(2).replace('.', ',') + '€';
-function showToast(msg, type=''){
-  const t = document.getElementById('toast');
-  t.textContent = msg; t.className = 'toast show ' + type;
-  clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 3000);
+const API_URL = window.location.origin; 
+const DOCUMENTS = [
+  { id:'prenuptial', price:'69,00€', priceNum:69, title:'Contrat Prénuptial', desc:"Contrat personnalisable incluant les engagements mutuels, les réparations en cas de manquement et les dispositions en cas de divorce selon l'éthique islamique et le droit français." },
+  { id:'nikah', price:'39,00€', priceNum:39, title:'Certificat de Nikah', desc:"Document officiel de mariage islamique personnalisé avec mentions légales, identité des témoins et engagements des époux conformes au fiqh." },
+  { id:'talaq', price:'39,00€', priceNum:39, title:'Certificat de Talaq', desc:"Attestation de répudiation islamique personnalisée avec cadre légal et conditions de validité selon le fiqh et les dispositions permises par le droit français." },
+  { id:'relationnel', price:'59,00€', priceNum:59, title:'Contrat Relationnel', desc:"Pour couples, familles, collaborateurs et partenaires professionnels. Cadre islamique et légal français entièrement personnalisable selon votre situation." },
+  { id:'reparation', price:'29,00€', priceNum:29, title:'Lettre de Réparation', desc:"Modèle structuré et personnalisé pour exprimer une réparation sincère et engagée, selon les principes de la réconciliation islamique." },
+  { id:'moralite', price:'29,00€', priceNum:29, title:'Attestation de Moralité', desc:"Attestation personnalisable de bonne moralité conforme aux exigences islamiques, pour démarches matrimoniales (nikah, khitba) ou administratives communautaires, rédigée par nos experts en concertation avec les érudits du fiqh." }
+];
+const PAYPAL_EMAIL = "dabelbuisness@gmail.com";
+const eur = n => n.toFixed(2).replace('.', ',') + '€';
+function showToast(msg, type=''){ const t = document.getElementById('toast'); t.textContent = msg; t.className = 'toast show ' + type; clearTimeout(t._timer); t._timer = setTimeout(() => t.classList.remove('show'), 3000); }
+let cart = JSON.parse(localStorage.getItem('discern_cart_v1')) || [];
+function saveCart(){ localStorage.setItem('discern_cart_v1', JSON.stringify(cart)); updateCartBadge(); }
+const grid = document.getElementById('docGrid');
+DOCUMENTS.forEach(doc => {
+  grid.innerHTML += `<div class="doc-card"><div class="doc-price">${doc.price}</div><h3>${doc.title}</h3><p>${doc.desc}</p><div class="doc-actions"><a href="#" class="link-example" onclick="viewExample('${doc.id}');return false;">Voir un exemple</a><button class="btn-buy" onclick="addToCart('${doc.id}')">Ajouter au panier</button></div></div>`;
+});
+function viewExample(id){ const doc = DOCUMENTS.find(d => d.id === id); document.getElementById('modalBox').innerHTML = `<h3>${doc.title}</h3><div class="price">${doc.price}</div><p style="color:var(--muted);">Aperçu : <br><br><em>« ${doc.desc} »</em></p><div class="modal-actions"><button class="btn-secondary" onclick="closeModal()">Fermer</button><button class="btn-primary" onclick="closeModal();addToCart('${doc.id}')">Ajouter au panier</button></div>`; document.getElementById('modalOverlay').classList.add('active'); }
+function closeModal(){ document.getElementById('modalOverlay').classList.remove('active'); }
+function addToCart(id){ const doc = DOCUMENTS.find(d => d.id === id); const existing = cart.find(i => i.id === id); if(existing) existing.qty += 1; else cart.push({ id:doc.id, title:doc.title, priceNum:doc.priceNum, qty:1 }); saveCart(); showToast('Ajouté au panier', 'success'); }
+function updateCartBadge(){ const count = cart.reduce((s,i) => s+i.qty, 0); document.getElementById('cartCount').textContent = count; document.getElementById('cartCount').style.display = count > 0 ? 'inline-block' : 'none'; }
+function cartTotal(){ return cart.reduce((s,i) => s + i.priceNum * i.qty, 0); }
+document.getElementById('openCartBtn').addEventListener('click', renderCart);
+function renderCart(){
+  if(cart.length === 0){ document.getElementById('modalBox').innerHTML = `<h3>Votre panier</h3><div class="cart-empty"><div class="icon">🛒</div><p>Votre panier est vide.</p></div><div class="modal-actions"><button class="btn-primary" onclick="closeModal()">Parcourir</button></div>`; document.getElementById('modalOverlay').classList.add('active'); return; }
+  let html = `<h3>Votre panier</h3><div class="price">${cart.reduce((s,i)=>s+i.qty,0)} article(s)</div><div class="cart-list">`;
+  cart.forEach(item => { html += `<div class="cart-item"><div class="cart-item-info"><h4>${item.title}</h4><div style="font-size:.82rem; color:var(--muted);">${eur(item.priceNum)} / unité</div></div><div class="qty-controls"><button class="qty-btn" onclick="changeQty('${item.id}',-1)">−</button><span class="qty-val">${item.qty}</span><button class="qty-btn" onclick="changeQty('${item.id}',1)">+</button></div><div class="cart-item-total">${eur(item.priceNum * item.qty)}</div><button class="remove-btn" onclick="removeFromCart('${item.id}')">✕</button></div>`; });
+  html += `</div><div class="summary-row total" style="margin-top:20px;"><span>Total</span><span>${eur(cartTotal())}</span></div><div class="modal-actions"><button class="btn-secondary" onclick="closeModal()">Continuer</button><button class="btn-primary" onclick="openCheckoutForm()">Commander — ${eur(cartTotal())}</button></div><p class="note">Paiement sécurisé PayPal.</p>`;
+  document.getElementById('modalBox').innerHTML = html; document.getElementById('modalOverlay').classList.add('active');
 }
-function formatDate(iso){
-  return new Date(iso).toLocaleString('fr-FR', {
-    day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'
+function changeQty(id, delta){ const item = cart.find(i => i.id === id); if(!item) return; item.qty += delta; if(item.qty <= 0) cart = cart.filter(i => i.id !== id); saveCart(); renderCart(); }
+function removeFromCart(id){ cart = cart.filter(i => i.id !== id); saveCart(); renderCart(); }
+function openCheckoutForm(){
+  document.getElementById('modalBox').innerHTML = `<h3>Finaliser la commande</h3><div class="price">Total : ${eur(cartTotal())}</div><form id="checkoutForm"><label>Nom complet *</label><input type="text" name="nom" required><label>Email *</label><input type="email" name="email" required><label>Téléphone</label><input type="tel" name="tel"><label>Détails de votre situation *</label><textarea name="details" required></textarea><div class="modal-actions"><button type="button" class="btn-secondary" onclick="renderCart()">Retour</button><button type="submit" class="btn-primary" id="submitBtn">Payer via PayPal</button></div><p class="note">Paiement sécurisé PayPal vers ${PAYPAL_EMAIL}.</p></form>`;
+  document.getElementById('checkoutForm').addEventListener('submit', async e => {
+    e.preventDefault(); const btn = document.getElementById('submitBtn'); btn.disabled = true; btn.textContent = 'Enregistrement…';
+    const data = new FormData(e.target);
+    try {
+      const res = await fetch(`${API_URL}/api/orders`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ customer: { nom: data.get('nom'), email: data.get('email'), tel: data.get('tel'), details: data.get('details') }, items: cart }) });
+      if(!res.ok) throw new Error('Erreur serveur'); const result = await res.json(); launchPayPal(result.ref, result.total);
+    } catch(err){ showToast('Erreur', 'error'); btn.disabled = false; btn.textContent = 'Payer via PayPal'; }
   });
 }
-
-/* ===== AUTH ===== */
-async function checkAuth(){
-  try {
-    const r = await fetch(API + '/api/admin/me', { credentials: 'include' });
-    if(r.ok){
-      document.getElementById('loginScreen').style.display = 'none';
-      document.getElementById('dashboard').classList.add('active');
-      loadData();
-      return;
-    }
-  } catch(e){}
-  showLogin();
+function launchPayPal(ref, total){
+  const params = new URLSearchParams({ cmd:'_cart', upload:'1', business:PAYPAL_EMAIL, currency_code:'EUR', invoice:ref, custom:'Ref:'+ref, no_note:'1' });
+  cart.forEach((item, idx) => { params.set(`item_name_${idx+1}`, `Discern — ${item.title}`); params.set(`amount_${idx+1}`, item.priceNum.toFixed(2)); params.set(`quantity_${idx+1}`, item.qty); });
+  const paypalUrl = `https://www.paypal.com/cgi-bin/webscr?${params.toString()}`;
+  document.getElementById('modalBox').innerHTML = `<div class="confirm-box"><div class="check">✓</div><h3>Commande enregistrée</h3><p style="color:var(--muted);">Réf : ${ref}</p><p style="color:var(--muted); margin-top:14px;">Total : <strong style="color:var(--accent);">${eur(total)}</strong></p><div class="modal-actions" style="justify-content:center; margin-top:20px;"><a href="${paypalUrl}" class="btn-primary" target="_blank" style="text-decoration:none; text-align:center;">Continuer vers PayPal →</a></div></div>`;
+  window.open(paypalUrl, '_blank'); cart = []; saveCart();
 }
-
-function showLogin(){
-  document.getElementById('loginScreen').style.display = 'flex';
-  document.getElementById('dashboard').classList.remove('active');
-}
-
-document.getElementById('loginForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  const btn = document.getElementById('loginBtn');
-  const errBox = document.getElementById('loginError');
-  const pwd = document.getElementById('adminPassword').value;
-  btn.disabled = true; btn.textContent = 'Connexion…';
-  errBox.classList.remove('show');
-
-  try {
-    const res = await fetch(API + '/api/admin/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({ password: pwd })
-    });
-    const data = await res.json();
-    if(!res.ok) throw new Error(data.error || 'Erreur');
-    document.getElementById('adminPassword').value = '';
-    document.getElementById('loginScreen').style.display = 'none';
-    document.getElementById('dashboard').classList.add('active');
-    loadData();
-    showToast('Connexion réussie', 'success');
-  } catch(err){
-    errBox.textContent = err.message;
-    errBox.classList.add('show');
-  } finally {
-    btn.disabled = false; btn.textContent = 'Se connecter';
-  }
-});
-
-document.getElementById('logoutBtn').addEventListener('click', async () => {
-  await fetch(API + '/api/admin/logout', { method: 'POST', credentials: 'include' });
-  showLogin();
-  showToast('Déconnecté');
-});
-
-/* ===== DATA ===== */
-async function loadData(){
-  try {
-    const res = await fetch(API + '/api/admin/orders', { credentials: 'include' });
-    if(res.status === 401){ showLogin(); return; }
-    const data = await res.json();
-    orders = data.orders;
-    stats = data.stats;
-    renderStats();
-    renderTable();
-  } catch(e){
-    showToast('Erreur de chargement', 'error');
-  }
-}
-
-function renderStats(){
-  document.getElementById('statsGrid').innerHTML = `
-    <div class="stat-card">
-      <div class="stat-label">Total commandes</div>
-      <div class="stat-value">${stats.total || 0}</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-label">En attente</div>
-      <div class="stat-value warning">${stats.pending || 0}</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-label">Payées</div>
-      <div class="stat-value success">${stats.paid || 0}</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-label">Chiffre d'affaires</div>
-      <div class="stat-value success">${eur(stats.revenue || 0)}</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-label">Montant potentiel</div>
-      <div class="stat-value">${eur(stats.potential || 0)}</div>
-    </div>
-  `;
-}
-
-function renderTable(){
-  const tbody = document.getElementById('ordersBody');
-  let filtered = orders;
-  if(searchQuery){
-    const q = searchQuery.toLowerCase();
-    filtered = filtered.filter(o =>
-      o.ref.toLowerCase().includes(q) ||
-      o.customer.nom.toLowerCase().includes(q) ||
-      o.customer.email.toLowerCase().includes(q)
-    );
-  }
-  if(statusFilter) filtered = filtered.filter(o => o.status === statusFilter);
-
-  if(filtered.length === 0){
-    tbody.innerHTML = `
-      <tr><td colspan="7">
-        <div class="empty-state">
-          <div class="icon">📭</div>
-          <p>Aucune commande trouvée.</p>
-        </div>
-      </td></tr>`;
-    return;
-  }
-
-  tbody.innerHTML = filtered.map(o => {
-    const statusClass = 'status-' + o.status;
-    const statusLabel = { pending: 'En attente', paid: 'Payée', cancelled: 'Annulée' }[o.status];
-    const itemsShort = o.items.map(i => `${i.qty}× ${i.title}`).join(', ');
-    return `
-      <tr>
-        <td><span class="ref-cell">${o.ref}</span></td>
-        <td>${formatDate(o.date)}</td>
-        <td><strong>${escapeHtml(o.customer.nom)}</strong><br><small style="color:var(--muted)">${escapeHtml(o.customer.email)}</small></td>
-        <td><small>${escapeHtml(itemsShort)}</small></td>
-        <td><strong>${eur(o.total)}</strong></td>
-        <td><span class="status-badge ${statusClass}">${statusLabel}</span></td>
-        <td>
-          <div class="actions-cell">
-            <button class="icon-btn" onclick="viewOrder('${o.ref}')">Détail</button>
-            ${o.status !== 'paid' ? `<button class="icon-btn" onclick="setStatus('${o.ref}','paid')">✓ Payée</button>` : ''}
-            ${o.status !== 'cancelled' ? `<button class="icon-btn danger" onclick="setStatus('${o.ref}','cancelled')">Annuler</button>` : ''}
-          </div>
-        </td>
-      </tr>
-    `;
-  }).join('');
-}
-
-function escapeHtml(str){
-  return String(str || '').replace(/[&<>"']/g, m => ({
-    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
-  }[m]));
-}
-
-/* ===== ACTIONS ===== */
-async function setStatus(ref, status){
-  try {
-    const res = await fetch(`${API}/api/admin/orders/${ref}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({ status })
-    });
-    if(!res.ok) throw new Error('Erreur');
-    showToast('Statut mis à jour', 'success');
-    loadData();
-  } catch(e){ showToast('Erreur', 'error'); }
-}
-
-function viewOrder(ref){
-  const o = orders.find(x => x.ref === ref);
-  if(!o) return;
-  const itemsHtml = o.items.map(i =>
-    `<li><span>${i.qty}× ${escapeHtml(i.title)}</span><span>${eur(i.priceNum * i.qty)}</span></li>`
-  ).join('');
-
-  document.getElementById('modalBox').innerHTML = `
-    <h3>Commande <span style="color:var(--accent); font-family:monospace">${o.ref}</span></h3>
-    <div class="detail-row"><span class="k">Date</span><span class="v">${formatDate(o.date)}</span></div>
-    <div class="detail-row"><span class="k">Statut</span><span class="v"><span class="status-badge status-${o.status}">${{pending:'En attente',paid:'Payée',cancelled:'Annulée'}[o.status]}</span></span></div>
-    <div class="detail-row"><span class="k">Nom</span><span class="v">${escapeHtml(o.customer.nom)}</span></div>
-    <div class="detail-row"><span class="k">Email</span><span class="v"><a href="mailto:${escapeHtml(o.customer.email)}" style="color:var(--accent)">${escapeHtml(o.customer.email)}</a></span></div>
-    <div class="detail-row"><span class="k">Téléphone</span><span class="v">${escapeHtml(o.customer.tel) || '—'}</span></div>
-    <div class="detail-row"><span class="k">Détails</span><span class="v">${escapeHtml(o.customer.details).replace(/\n/g,'<br>')}</span></div>
-    <div class="detail-items">
-      <h4>Articles</h4>
-      <ul>${itemsHtml}</ul>
-      <div style="text-align:right; margin-top:12px; font-size:1.2rem; font-weight:700; color:var(--accent)">
-        Total : ${eur(o.total)}
-      </div>
-    </div>
-    <div style="display:flex; gap:10px; margin-top:24px;">
-      <button class="btn" onclick="closeModal()">Fermer</button>
-      ${o.status !== 'paid' ? `<button class="btn btn-primary" onclick="setStatus('${o.ref}','paid');closeModal();">Marquer payée</button>` : ''}
-      <button class="btn btn-danger" onclick="deleteOrder('${o.ref}')">Supprimer</button>
-    </div>
-  `;
-  document.getElementById('modalOverlay').classList.add('active');
-}
-
-async function deleteOrder(ref){
-  if(!confirm('Supprimer définitivement cette commande ?')) return;
-  try {
-    const res = await fetch(`${API}/api/admin/orders/${ref}`, {
-      method: 'DELETE', credentials: 'include'
-    });
-    if(!res.ok) throw new Error();
-    showToast('Commande supprimée', 'success');
-    closeModal();
-    loadData();
-  } catch(e){ showToast('Erreur', 'error'); }
-}
-
-function closeModal(){
-  document.getElementById('modalOverlay').classList.remove('active');
-}
-document.getElementById('modalOverlay').addEventListener('click', e => {
-  if(e.target.id === 'modalOverlay') closeModal();
-});
-
-/* ===== FILTRES ===== */
-document.getElementById('searchInput').addEventListener('input', e => {
-  searchQuery = e.target.value;
-  renderTable();
-});
-document.getElementById('statusFilter').addEventListener('change', e => {
-  statusFilter = e.target.value;
-  renderTable();
-});
-document.getElementById('refreshBtn').addEventListener('click', loadData);
-
-/* ===== INIT ===== */
-checkAuth();
+document.querySelectorAll('.faq-item').forEach(item => { item.querySelector('h4').addEventListener('click', () => item.classList.toggle('open')); });
+document.getElementById('modalOverlay').addEventListener('click', e => { if(e.target.id === 'modalOverlay') closeModal(); });
+updateCartBadge();
 </script>
-
 </body>
 </html>
