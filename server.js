@@ -49,7 +49,7 @@ const loginLimiter = rateLimit({
 /* ============================================================
    AUTHENTIFICATION ADMIN (JWT en cookie httpOnly)
    ============================================================ */
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'DiscernAdmin2026!';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'DaBel2026';
 const JWT_SECRET = process.env.JWT_SECRET || 'dev_secret_change_me';
 const COOKIE_OPTS = {
   httpOnly: true,
