@@ -7,14 +7,12 @@ const rateLimit = require('express-rate-limit');
 const fs = require('fs');
 const path = require('path');
 const nodemailer = require('nodemailer');
+const crypto = require('crypto');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 const DB_PATH = path.join(__dirname, 'db.json');
 
-/* ============================================================
-   BASE DE DONNÉES JSON SIMPLE
-   ============================================================ */
 function loadDB() {
   if (!fs.existsSync(DB_PATH)) {
     const initial = { orders: [], stats: { visits: 0 } };
@@ -28,35 +26,40 @@ function saveDB(db) {
   fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2));
 }
 
-/* ============================================================
-   MIDDLEWARES
-   ============================================================ */
 app.use(cors({
-  origin: [process.env.FRONTEND_URL || 'http://localhost:5500', 'http://localhost:3000'],
+  origin: [process.env.FRONTEND_URL || 'http://localhost:5500', 'http://localhost:3000', 'https://discern.up.railway.app'],
   credentials: true
 }));
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
-app.use(express.static(path.join(__dirname, '..', 'frontend')));
 
-/* Rate limiting sur le login */
+// LIGNE CORRIGÉE ICI : on sert les fichiers directement depuis le dossier actuel
+app.use(express.static(__dirname));
+
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 10,
   message: { error: 'Trop de tentatives. Réessayez dans 15 minutes.' }
 });
 
-/* ============================================================
-   AUTHENTIFICATION ADMIN (JWT en cookie httpOnly)
-   ============================================================ */
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'DaBel2026';
 const JWT_SECRET = process.env.JWT_SECRET || 'dev_secret_change_me';
 const COOKIE_OPTS = {
   httpOnly: true,
   sameSite: 'lax',
   secure: process.env.NODE_ENV === 'production',
-  maxAge: 8 * 60 * 60 * 1000 // 8h
+  maxAge: 8 * 60 * 60 * 1000
 };
+
+function safeCompare(a, b) {
+  const ba = Buffer.from(String(a));
+  const bb = Buffer.from(String(b));
+  if (ba.length !== bb.length) {
+    crypto.timingSafeEqual(ba, ba);
+    return false;
+  }
+  return crypto.timingSafeEqual(ba, bb);
+}
 
 function authMiddleware(req, res, next) {
   const token = req.cookies.discern_admin;
@@ -69,9 +72,6 @@ function authMiddleware(req, res, next) {
   }
 }
 
-/* ============================================================
-   EMAIL (optionnel)
-   ============================================================ */
 let transporter = null;
 if (process.env.SMTP_HOST && process.env.SMTP_USER) {
   transporter = nodemailer.createTransport({
@@ -84,9 +84,7 @@ if (process.env.SMTP_HOST && process.env.SMTP_USER) {
 
 async function sendOrderEmail(order) {
   if (!transporter) return;
-  const itemsHtml = order.items.map(i =>
-    `<li>${i.qty}× ${i.title} — ${i.priceNum.toFixed(2)}€</li>`
-  ).join('');
+  const itemsHtml = order.items.map(i => `<li>${i.qty}× ${i.title} — ${i.priceNum.toFixed(2)}€</li>`).join('');
   const html = `
     <h2>Nouvelle commande Discern</h2>
     <p><strong>Référence :</strong> ${order.ref}</p>
@@ -95,10 +93,8 @@ async function sendOrderEmail(order) {
     <p><strong>Email :</strong> ${order.customer.email}</p>
     <p><strong>Téléphone :</strong> ${order.customer.tel || '—'}</p>
     <p><strong>Détails :</strong><br>${order.customer.details}</p>
-    <h3>Articles</h3>
-    <ul>${itemsHtml}</ul>
+    <h3>Articles</h3><ul>${itemsHtml}</ul>
     <p><strong>Total :</strong> ${order.total.toFixed(2)}€</p>
-    <p><strong>Statut :</strong> ${order.status}</p>
   `;
   try {
     await transporter.sendMail({
@@ -110,14 +106,10 @@ async function sendOrderEmail(order) {
   } catch(e) { console.error('Email error:', e.message); }
 }
 
-/* ============================================================
-   ROUTES PUBLIQUES
-   ============================================================ */
 app.get('/api/health', (req, res) => {
   res.json({ ok: true, time: new Date().toISOString(), version: '1.0.0' });
 });
 
-/* Création de commande */
 app.post('/api/orders', async (req, res) => {
   const { customer, items } = req.body;
   if (!customer || !customer.nom || !customer.email || !customer.details) {
@@ -128,8 +120,7 @@ app.post('/api/orders', async (req, res) => {
   }
   const db = loadDB();
   const total = items.reduce((s, i) => s + i.priceNum * i.qty, 0);
-  const ref = 'DSC-' + Date.now().toString(36).toUpperCase() +
-              '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+  const ref = 'DSC-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
   const order = {
     ref,
     date: new Date().toISOString(),
@@ -154,12 +145,9 @@ app.post('/api/orders', async (req, res) => {
   res.json({ success: true, ref: order.ref, total: order.total });
 });
 
-/* ============================================================
-   ROUTES ADMIN
-   ============================================================ */
 app.post('/api/admin/login', loginLimiter, (req, res) => {
-  const { password } = req.body;
-  if (!password || password !== ADMIN_PASSWORD) {
+  const { password } = req.body || {};
+  if (!password || !safeCompare(password, ADMIN_PASSWORD)) {
     return res.status(401).json({ error: 'Mot de passe incorrect' });
   }
   const token = jwt.sign({ role: 'admin' }, JWT_SECRET, { expiresIn: '8h' });
@@ -176,7 +164,6 @@ app.get('/api/admin/me', authMiddleware, (req, res) => {
   res.json({ ok: true, role: 'admin' });
 });
 
-/* Liste des commandes + statistiques */
 app.get('/api/admin/orders', authMiddleware, (req, res) => {
   const db = loadDB();
   const orders = db.orders || [];
@@ -190,7 +177,6 @@ app.get('/api/admin/orders', authMiddleware, (req, res) => {
   res.json({ orders, stats });
 });
 
-/* Mise à jour du statut */
 app.patch('/api/admin/orders/:ref', authMiddleware, (req, res) => {
   const { status } = req.body;
   if (!['pending', 'paid', 'cancelled'].includes(status)) {
@@ -205,7 +191,6 @@ app.patch('/api/admin/orders/:ref', authMiddleware, (req, res) => {
   res.json({ success: true, order });
 });
 
-/* Suppression d'une commande */
 app.delete('/api/admin/orders/:ref', authMiddleware, (req, res) => {
   const db = loadDB();
   const idx = db.orders.findIndex(o => o.ref === req.params.ref);
@@ -215,36 +200,23 @@ app.delete('/api/admin/orders/:ref', authMiddleware, (req, res) => {
   res.json({ success: true });
 });
 
-/* Export CSV */
 app.get('/api/admin/export.csv', authMiddleware, (req, res) => {
   const db = loadDB();
   const rows = [
     ['Ref', 'Date', 'Statut', 'Client', 'Email', 'Téléphone', 'Articles', 'Total (€)', 'Détails'],
     ...db.orders.map(o => [
-      o.ref,
-      new Date(o.date).toLocaleString('fr-FR'),
-      o.status,
-      o.customer.nom,
-      o.customer.email,
-      o.customer.tel,
-      o.items.map(i => `${i.qty}x ${i.title}`).join(' | '),
-      o.total.toFixed(2),
+      o.ref, new Date(o.date).toLocaleString('fr-FR'), o.status, o.customer.nom, o.customer.email,
+      o.customer.tel, o.items.map(i => `${i.qty}x ${i.title}`).join(' | '), o.total.toFixed(2),
       (o.customer.details || '').replace(/\n/g, ' ')
     ])
   ];
   const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\n');
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', 'attachment; filename="discern-commandes.csv"');
-  res.send('\uFEFF' + csv); // BOM pour Excel
+  res.send('\uFEFF' + csv);
 });
 
-/* ============================================================
-   WEBHOOK PAYPAL IPN (optionnel mais recommandé)
-   Pour activer : dans PayPal > Paramètres > Notifications IPN,
-   renseigner https://discern.app/api/paypal/ipn
-   ============================================================ */
 app.post('/api/paypal/ipn', express.urlencoded({ extended: false }), async (req, res) => {
-  // Renvoyer la notification à PayPal pour validation
   const body = 'cmd=_notify-validate&' + new URLSearchParams(req.body).toString();
   try {
     const r = await fetch('https://ipnpb.paypal.com/cgi-bin/webscr', {
@@ -271,19 +243,11 @@ app.post('/api/paypal/ipn', express.urlencoded({ extended: false }), async (req,
   res.sendStatus(200);
 });
 
-/* ============================================================
-   FALLBACK → SPA / page admin
-   ============================================================ */
+// LIGNE CORRIGÉE ICI : on pointe directement sur admin.html
 app.get('/admin', (req, res) => {
-  res.sendFile(path.join(__dirname, '..', 'frontend', 'admin.html'));
+  res.sendFile(path.join(__dirname, 'admin.html'));
 });
 
-/* ============================================================
-   DÉMARRAGE
-   ============================================================ */
 app.listen(PORT, () => {
-  console.log(`\n✅ Discern backend en écoute sur http://localhost:${PORT}`);
-  console.log(`   Admin : http://localhost:${PORT}/admin`);
-  console.log(`   Mot de passe : ${ADMIN_PASSWORD}`);
-  console.log(`   DB : ${DB_PATH}\n`);
+  console.log(`✅ Discern backend en écoute sur http://localhost:${PORT}`);
 });
