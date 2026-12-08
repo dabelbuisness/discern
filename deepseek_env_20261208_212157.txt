@@ -1,0 +1,21 @@
+PORT=3000
+NODE_ENV=production
+
+# Mot de passe admin (à changer absolument)
+ADMIN_PASSWORD=DiscernAdmin2026!
+
+# Secret JWT (générer avec: openssl rand -hex 32)
+JWT_SECRET=change_me_with_a_long_random_string
+
+# PayPal
+PAYPAL_EMAIL=dabelbuisness@gmail.com
+
+# Email (optionnel — pour recevoir les commandes)
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=ton.email@gmail.com
+SMTP_PASS=ton_mot_de_passe_application
+MAIL_TO=dabelbuisness@gmail.com
+
+# Frontend autorisé (CORS)
+FRONTEND_URL=http://localhost:5500
