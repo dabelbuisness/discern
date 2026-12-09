@@ -1,113 +1,287 @@
-const API_URL = window.location.origin.includes('localhost')
-  ? 'http://localhost:3000'
-  : 'https://discern.app';  // ← votre domaine
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Discern — Administration</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  :root{
+    --bg:#0a1420; --card:#142433; --border:#243b52;
+    --accent:#4a8fe7; --accent-2:#77b0f5;
+    --text:#e0e6ed; --muted:#8fa6c0;
+    --success:#2ecc71; --danger:#e74a4a; --warning:#f39c12;
+  }
+  html, body{ height:100%; }
+  body{ font-family:'Segoe UI',Roboto,system-ui,sans-serif; background:var(--bg); color:var(--text); line-height:1.6; -webkit-font-smoothing:antialiased; }
+  #loginScreen{ min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; background:radial-gradient(circle at 20% 20%, rgba(74,143,231,.08), transparent 40%), radial-gradient(circle at 80% 80%, rgba(74,143,231,.06), transparent 40%); }
+  .login-box{ background:var(--card); border:1px solid var(--border); border-radius:18px; padding:44px 38px; max-width:420px; width:100%; box-shadow:0 20px 60px rgba(0,0,0,.45); }
+  .login-logo{ font-size:1.7rem; font-weight:800; text-align:center; letter-spacing:2px; margin-bottom:4px; }
+  .login-logo span{ color:var(--accent); }
+  .login-sub{ text-align:center; color:var(--muted); font-size:.85rem; letter-spacing:1px; text-transform:uppercase; margin-bottom:32px; }
+  .lock-icon{ width:60px; height:60px; margin:0 auto 20px; background:rgba(74,143,231,.12); border:1px solid rgba(74,143,231,.3); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:1.7rem; }
+  .login-box label{ display:block; font-size:.82rem; color:var(--muted); margin-bottom:8px; font-weight:600; }
+  .password-wrap{ position:relative; margin-bottom:18px; }
+  .password-wrap input{ width:100%; padding:14px 46px 14px 16px; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:10px; font-size:.95rem; font-family:inherit; }
+  .password-wrap input:focus{ outline:none; border-color:var(--accent); }
+  .toggle-pwd{ position:absolute; right:6px; top:50%; transform:translateY(-50%); background:transparent; border:none; color:var(--muted); padding:8px 12px; cursor:pointer; font-size:1rem; border-radius:8px; }
+  .login-btn{ width:100%; background:var(--accent); color:#fff; border:none; border-radius:10px; padding:14px; font-weight:700; font-size:.95rem; cursor:pointer; transition:background .2s; }
+  .login-btn:hover{ background:var(--accent-2); }
+  .login-btn:disabled{ opacity:.6; cursor:not-allowed; }
+  .login-error{ background:rgba(231,74,74,.12); color:var(--danger); border:1px solid rgba(231,74,74,.4); border-radius:10px; padding:11px 14px; font-size:.85rem; margin-bottom:16px; display:none; text-align:center; }
+  .login-error.show{ display:block; }
+  .login-foot{ text-align:center; color:var(--muted); font-size:.75rem; margin-top:22px; padding-top:18px; border-top:1px solid var(--border); }
+  .login-foot a{ color:var(--accent); text-decoration:none; }
+  #dashboard{ display:none; min-height:100vh; }
+  #dashboard.active{ display:block; }
+  .topbar{ background:var(--card); border-bottom:1px solid var(--border); padding:14px 28px; display:flex; justify-content:space-between; align-items:center; position:sticky; top:0; z-index:20; }
+  .topbar .logo{ font-size:1.25rem; font-weight:800; letter-spacing:1px; }
+  .topbar .logo span{ color:var(--accent); }
+  .topbar-actions{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .btn{ padding:9px 16px; border-radius:8px; font-size:.85rem; font-weight:600; cursor:pointer; border:1px solid var(--border); background:var(--bg); color:var(--text); text-decoration:none; display:inline-flex; align-items:center; gap:6px; }
+  .btn:hover{ border-color:var(--accent); color:var(--accent); }
+  .btn-primary{ background:var(--accent); border-color:var(--accent); color:#fff; }
+  .btn-primary:hover{ background:var(--accent-2); }
+  .btn-danger{ color:var(--danger); border-color:rgba(231,74,74,.5); }
+  .btn-danger:hover{ background:rgba(231,74,74,.12); }
+  .content{ max-width:1400px; margin:0 auto; padding:28px; }
+  .stats-grid{ display:grid; grid-template-columns:repeat(auto-fit, minmax(190px,1fr)); gap:16px; margin-bottom:28px; }
+  .stat-card{ background:var(--card); border:1px solid var(--border); border-radius:12px; padding:20px 22px; }
+  .stat-label{ font-size:.72rem; color:var(--muted); text-transform:uppercase; letter-spacing:1px; font-weight:600; margin-bottom:8px; }
+  .stat-value{ font-size:1.7rem; font-weight:800; color:var(--accent); }
+  .stat-value.success{ color:var(--success); }
+  .stat-value.warning{ color:var(--warning); }
+  .toolbar{ display:flex; gap:10px; margin-bottom:18px; flex-wrap:wrap; }
+  .toolbar input, .toolbar select{ padding:10px 14px; background:var(--card); color:var(--text); border:1px solid var(--border); border-radius:8px; font-size:.9rem; font-family:inherit; }
+  .toolbar input{ flex:1; min-width:220px; }
+  .toolbar input:focus, .toolbar select:focus{ outline:none; border-color:var(--accent); }
+  .table-wrapper{ background:var(--card); border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+  table{ width:100%; border-collapse:collapse; }
+  thead{ background:var(--bg); }
+  th{ text-align:left; padding:13px 16px; font-size:.72rem; color:var(--muted); text-transform:uppercase; letter-spacing:1px; font-weight:700; border-bottom:1px solid var(--border); }
+  td{ padding:13px 16px; font-size:.88rem; border-bottom:1px solid var(--border); vertical-align:top; }
+  tbody tr:hover{ background:rgba(74,143,231,.05); }
+  .ref-cell{ font-family:monospace; color:var(--accent); font-weight:600; font-size:.8rem; }
+  .status-badge{ display:inline-block; padding:3px 11px; border-radius:999px; font-size:.68rem; font-weight:700; text-transform:uppercase; }
+  .status-pending{ background:rgba(243,156,18,.18); color:var(--warning); }
+  .status-paid{ background:rgba(46,204,113,.18); color:var(--success); }
+  .status-cancelled{ background:rgba(231,74,74,.18); color:var(--danger); }
+  .actions-cell{ display:flex; gap:6px; flex-wrap:wrap; }
+  .icon-btn{ background:transparent; border:1px solid var(--border); color:var(--text); padding:5px 10px; border-radius:6px; cursor:pointer; font-size:.75rem; font-weight:600; }
+  .icon-btn:hover{ border-color:var(--accent); color:var(--accent); }
+  .icon-btn.danger:hover{ border-color:var(--danger); color:var(--danger); background:rgba(231,74,74,.08); }
+  .empty-state{ text-align:center; padding:70px 20px; color:var(--muted); }
+  .empty-state .icon{ font-size:3rem; opacity:.4; margin-bottom:14px; }
+  .modal-overlay{ position:fixed; inset:0; background:rgba(0,0,0,.8); display:none; align-items:center; justify-content:center; z-index:100; padding:20px; }
+  .modal-overlay.active{ display:flex; }
+  .modal{ background:var(--card); border:1px solid var(--border); border-radius:16px; max-width:680px; width:100%; padding:30px; max-height:90vh; overflow-y:auto; }
+  .modal h3{ margin-bottom:16px; font-size:1.2rem; }
+  .detail-row{ display:flex; padding:11px 0; border-bottom:1px solid var(--border); font-size:.9rem; }
+  .detail-row .k{ color:var(--muted); min-width:130px; font-weight:600; }
+  .detail-row .v{ flex:1; word-break:break-word; }
+  .detail-items{ margin:20px 0; }
+  .detail-items h4{ font-size:.78rem; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:10px; }
+  .detail-items ul{ list-style:none; }
+  .detail-items li{ padding:8px 0; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; font-size:.9rem; }
+  .modal-actions{ display:flex; gap:10px; margin-top:22px; flex-wrap:wrap; }
+  .toast{ position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(120%); background:var(--accent); color:#fff; padding:13px 24px; border-radius:10px; font-weight:600; font-size:.9rem; z-index:200; transition:transform .3s; }
+  .toast.show{ transform:translateX(-50%) translateY(0); }
+  .toast.success{ background:var(--success); }
+  .toast.error{ background:var(--danger); }
+</style>
+</head>
+<body>
 
-/* Remplacez openCheckoutForm par : */
-function openCheckoutForm(){
-  if(cart.length === 0){ showToast('Panier vide', 'error'); return; }
-
-  openModal(`
-    <h3>Finaliser la commande</h3>
-    <div class="price">Total : ${eur(cartTotal())}</div>
-    <form id="checkoutForm">
-      <label>Nom complet *</label>
-      <input type="text" name="nom" required placeholder="Votre nom">
-      <label>Email *</label>
-      <input type="email" name="email" required placeholder="vous@exemple.com">
-      <label>Téléphone</label>
-      <input type="tel" name="tel" placeholder="Optionnel">
-      <label>Détails de votre situation *</label>
-      <textarea name="details" required placeholder="Décrivez votre situation..."></textarea>
-      <div class="modal-actions">
-        <button type="button" class="btn-secondary" onclick="renderCart()">Retour</button>
-        <button type="submit" class="btn-primary" id="submitBtn">
-          Payer ${eur(cartTotal())} via PayPal
-        </button>
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="lock-icon">🔐</div>
+    <div class="login-logo">DIS<span>CERN</span></div>
+    <div class="login-sub">Administration sécurisée</div>
+    <div class="login-error" id="loginError"></div>
+    <form id="loginForm">
+      <label for="adminPassword">Mot de passe administrateur</label>
+      <div class="password-wrap">
+        <input type="password" id="adminPassword" name="password" required autocomplete="current-password" placeholder="Entrez votre mot de passe" minlength="8">
+        <button type="button" class="toggle-pwd" id="togglePwd" title="Afficher/Masquer">👁</button>
       </div>
-      <p class="note">Paiement sécurisé PayPal. Commande enregistrée côté serveur.</p>
+      <button type="submit" class="login-btn" id="loginBtn">Se connecter</button>
     </form>
-  `);
+    <div class="login-foot">Discern © 2026 · <a href="/">Retour au site</a></div>
+  </div>
+</div>
 
-  document.getElementById('checkoutForm').addEventListener('submit', async e => {
-    e.preventDefault();
-    const btn = document.getElementById('submitBtn');
-    btn.disabled = true;
-    btn.textContent = 'Enregistrement…';
-
-    const data = new FormData(e.target);
-    const payload = {
-      customer: {
-        nom: data.get('nom'),
-        email: data.get('email'),
-        tel: data.get('tel') || '',
-        details: data.get('details')
-      },
-      items: cart.map(i => ({ id:i.id, title:i.title, priceNum:i.priceNum, qty:i.qty }))
-    };
-
-    try {
-      const res = await fetch(`${API_URL}/api/orders`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      if(!res.ok) throw new Error((await res.json()).error || 'Erreur serveur');
-      const result = await res.json();
-      launchPayPal(result.ref, result.total, payload.items);
-    } catch(err){
-      showToast('Erreur : ' + err.message, 'error');
-      btn.disabled = false;
-      btn.textContent = `Payer ${eur(cartTotal())} via PayPal`;
-    }
-  });
-}
-
-/* Remplacez launchPayPal par : */
-function launchPayPal(ref, total, items){
-  const PAYPAL_EMAIL = 'dabelbuisness@gmail.com';
-  const params = new URLSearchParams();
-  params.set('cmd', '_cart');
-  params.set('upload', '1');
-  params.set('business', PAYPAL_EMAIL);
-  params.set('currency_code', 'EUR');
-  params.set('invoice', ref);
-  params.set('custom', 'Ref:' + ref);
-  params.set('no_note', '1');
-
-  items.forEach((item, idx) => {
-    const n = idx + 1;
-    params.set(`item_name_${n}`, `Discern — ${item.title}`);
-    params.set(`amount_${n}`, item.priceNum.toFixed(2));
-    params.set(`quantity_${n}`, item.qty);
-  });
-
-  const paypalUrl = `https://www.paypal.com/cgi-bin/webscr?${params.toString()}`;
-
-  openModal(`
-    <div class="confirm-box">
-      <div class="check">✓</div>
-      <h3>Commande enregistrée</h3>
-      <p style="color:var(--muted); font-size:.9rem; margin-top:6px;">
-        Référence : <strong style="font-family:monospace; color:var(--accent);">${ref}</strong>
-      </p>
-      <p style="color:var(--muted); font-size:.92rem; margin-top:14px;">
-        Total : <strong style="color:var(--accent);">${eur(total)}</strong>
-      </p>
-      <div class="modal-actions" style="justify-content:center;">
-        <a href="${paypalUrl}" class="btn-primary" target="_blank" rel="noopener"
-           style="text-decoration:none; text-align:center;">
-          Continuer vers PayPal →
-        </a>
-      </div>
-      <p class="note">Votre commande est enregistrée sur le serveur. L'admin la verra immédiatement.</p>
+<div id="dashboard">
+  <div class="topbar">
+    <div class="logo">DIS<span>CERN</span> · Admin</div>
+    <div class="topbar-actions">
+      <a href="/api/admin/export.csv" class="btn">📥 CSV</a>
+      <button class="btn" id="refreshBtn">↻ Actualiser</button>
+      <button class="btn btn-danger" id="logoutBtn">Déconnexion</button>
     </div>
-  `);
+  </div>
+  <div class="content">
+    <div class="stats-grid" id="statsGrid"></div>
+    <div class="toolbar">
+      <input type="text" id="searchInput" placeholder="Rechercher (ref, nom, email)…">
+      <select id="statusFilter">
+        <option value="">Tous les statuts</option>
+        <option value="pending">En attente</option>
+        <option value="paid">Payées</option>
+        <option value="cancelled">Annulées</option>
+      </select>
+    </div>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr><th>Référence</th><th>Date</th><th>Client</th><th>Articles</th><th>Total</th><th>Statut</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="ordersBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
 
-  window.open(paypalUrl, '_blank');
-  showToast('Redirection vers PayPal…', 'success');
-  cart = [];
-  saveCart();
+<div class="modal-overlay" id="modalOverlay"><div class="modal" id="modalBox"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const API = window.location.origin;
+let orders = [];
+let stats = {};
+let searchQuery = '';
+let statusFilter = '';
+
+const eur = n => Number(n).toFixed(2).replace('.', ',') + '€';
+function escapeHtml(str){ return String(str == null ? '' : str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+function formatDate(iso){ return new Date(iso).toLocaleString('fr-FR', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' }); }
+function showToast(msg, type=''){ const t = document.getElementById('toast'); t.textContent = msg; t.className = 'toast show ' + type; clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 3200); }
+
+document.getElementById('togglePwd').addEventListener('click', () => { const input = document.getElementById('adminPassword'); input.type = input.type === 'password' ? 'text' : 'password'; });
+
+document.getElementById('loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const pwd = document.getElementById('adminPassword').value;
+  const btn = document.getElementById('loginBtn');
+  const errBox = document.getElementById('loginError');
+  btn.disabled = true; btn.textContent = 'Connexion…'; errBox.classList.remove('show');
+  try {
+    const res = await fetch(API + '/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ password: pwd }) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Erreur');
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('dashboard').classList.add('active');
+    loadData();
+    showToast('Connexion réussie', 'success');
+  } catch(err) {
+    errBox.textContent = err.message; errBox.classList.add('show');
+  } finally { btn.disabled = false; btn.textContent = 'Se connecter'; }
+});
+
+document.getElementById('logoutBtn').addEventListener('click', async () => {
+  await fetch(API + '/api/admin/logout', { method: 'POST', credentials: 'include' });
+  document.getElementById('dashboard').classList.remove('active');
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('adminPassword').value = '';
+});
+
+async function checkAuth() {
+  try {
+    const r = await fetch(API + '/api/admin/me', { credentials: 'include' });
+    if(r.ok) { document.getElementById('loginScreen').style.display = 'none'; document.getElementById('dashboard').classList.add('active'); loadData(); }
+  } catch(e){}
+}
+checkAuth();
+
+async function loadData(silent = false) {
+  try {
+    const res = await fetch(API + '/api/admin/orders', { credentials: 'include' });
+    if (res.status === 401) return;
+    const data = await res.json();
+    orders = data.orders || [];
+    stats = data.stats || {};
+    renderStats(); renderTable();
+    if (!silent) showToast('Actualisé', 'success');
+  } catch(e) { if (!silent) showToast('Erreur', 'error'); }
 }
 
-/* Le bouton "Commandes" dans la nav peut être retiré
-   (ou rediriger vers /admin pour vous) */
+function renderStats() {
+  document.getElementById('statsGrid').innerHTML = `
+    <div class="stat-card"><div class="stat-label">Total commandes</div><div class="stat-value">${stats.total || 0}</div></div>
+    <div class="stat-card"><div class="stat-label">En attente</div><div class="stat-value warning">${stats.pending || 0}</div></div>
+    <div class="stat-card"><div class="stat-label">Payées</div><div class="stat-value success">${stats.paid || 0}</div></div>
+    <div class="stat-card"><div class="stat-label">Chiffre d'affaires</div><div class="stat-value success">${eur(stats.revenue || 0)}</div></div>
+    <div class="stat-card"><div class="stat-label">Potentiel</div><div class="stat-value">${eur(stats.potential || 0)}</div></div>
+  `;
+}
+
+function renderTable() {
+  const tbody = document.getElementById('ordersBody');
+  let filtered = orders;
+  if (searchQuery) { const q = searchQuery.toLowerCase(); filtered = filtered.filter(o => o.ref.toLowerCase().includes(q) || (o.customer.nom || '').toLowerCase().includes(q) || (o.customer.email || '').toLowerCase().includes(q)); }
+  if (statusFilter) filtered = filtered.filter(o => o.status === statusFilter);
+  if (filtered.length === 0) { tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="icon">📭</div><p>Aucune commande.</p></div></td></tr>`; return; }
+  const statusLabels = { pending:'En attente', paid:'Payée', cancelled:'Annulée' };
+  tbody.innerHTML = filtered.map(o => {
+    const itemsShort = o.items.map(i => `${i.qty}× ${escapeHtml(i.title)}`).join(', ');
+    return `<tr>
+      <td><span class="ref-cell">${escapeHtml(o.ref)}</span></td>
+      <td>${formatDate(o.date)}</td>
+      <td><strong>${escapeHtml(o.customer.nom)}</strong><br><small style="color:var(--muted)">${escapeHtml(o.customer.email)}</small></td>
+      <td><small>${itemsShort}</small></td>
+      <td><strong>${eur(o.total)}</strong></td>
+      <td><span class="status-badge status-${o.status}">${statusLabels[o.status]}</span></td>
+      <td><div class="actions-cell">
+        <button class="icon-btn" onclick="viewOrder('${escapeHtml(o.ref)}')">Détail</button>
+        ${o.status !== 'paid' ? `<button class="icon-btn" onclick="setStatus('${escapeHtml(o.ref)}','paid')">✓ Payée</button>` : ''}
+        ${o.status !== 'cancelled' ? `<button class="icon-btn danger" onclick="setStatus('${escapeHtml(o.ref)}','cancelled')">Annuler</button>` : ''}
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+async function setStatus(ref, status) {
+  try {
+    const res = await fetch(`${API}/api/admin/orders/${encodeURIComponent(ref)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ status }) });
+    if (!res.ok) throw new Error();
+    showToast('Statut mis à jour', 'success'); loadData(true);
+  } catch(e) { showToast('Erreur', 'error'); }
+}
+
+function viewOrder(ref) {
+  const o = orders.find(x => x.ref === ref); if (!o) return;
+  const itemsHtml = o.items.map(i => `<li><span>${i.qty}× ${escapeHtml(i.title)}</span><span>${eur(i.priceNum * i.qty)}</span></li>`).join('');
+  const statusLabels = { pending:'En attente', paid:'Payée', cancelled:'Annulée' };
+  document.getElementById('modalBox').innerHTML = `
+    <h3>Commande <span style="color:var(--accent); font-family:monospace">${escapeHtml(o.ref)}</span></h3>
+    <div class="detail-row"><span class="k">Date</span><span class="v">${formatDate(o.date)}</span></div>
+    <div class="detail-row"><span class="k">Statut</span><span class="v"><span class="status-badge status-${o.status}">${statusLabels[o.status]}</span></span></div>
+    <div class="detail-row"><span class="k">Nom</span><span class="v">${escapeHtml(o.customer.nom)}</span></div>
+    <div class="detail-row"><span class="k">Email</span><span class="v"><a href="mailto:${escapeHtml(o.customer.email)}" style="color:var(--accent)">${escapeHtml(o.customer.email)}</a></span></div>
+    <div class="detail-row"><span class="k">Téléphone</span><span class="v">${escapeHtml(o.customer.tel) || '—'}</span></div>
+    <div class="detail-row"><span class="k">Détails</span><span class="v">${escapeHtml(o.customer.details).replace(/\n/g, '<br>')}</span></div>
+    <div class="detail-items"><h4>Articles</h4><ul>${itemsHtml}</ul><div style="text-align:right; margin-top:14px; font-size:1.2rem; font-weight:700; color:var(--accent)">Total : ${eur(o.total)}</div></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">Fermer</button>
+      ${o.status !== 'paid' ? `<button class="btn btn-primary" onclick="setStatus('${escapeHtml(o.ref)}','paid');closeModal();">Marquer payée</button>` : ''}
+      <button class="btn btn-danger" onclick="deleteOrder('${escapeHtml(o.ref)}')">Supprimer</button>
+    </div>`;
+  document.getElementById('modalOverlay').classList.add('active');
+}
+
+async function deleteOrder(ref) {
+  if (!confirm('Supprimer définitivement cette commande ?')) return;
+  try {
+    const res = await fetch(`${API}/api/admin/orders/${encodeURIComponent(ref)}`, { method: 'DELETE', credentials: 'include' });
+    if (!res.ok) throw new Error();
+    showToast('Commande supprimée', 'success'); closeModal(); loadData(true);
+  } catch(e) { showToast('Erreur', 'error'); }
+}
+
+function closeModal() { document.getElementById('modalOverlay').classList.remove('active'); }
+document.getElementById('modalOverlay').addEventListener('click', e => { if (e.target.id === 'modalOverlay') closeModal(); });
+document.getElementById('searchInput').addEventListener('input', e => { searchQuery = e.target.value; renderTable(); });
+document.getElementById('statusFilter').addEventListener('change', e => { statusFilter = e.target.value; renderTable(); });
+document.getElementById('refreshBtn').addEventListener('click', () => loadData());
+</script>
+</body>
+</html>
